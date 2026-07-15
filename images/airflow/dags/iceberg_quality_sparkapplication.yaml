@@ -1,0 +1,111 @@
+---
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: airflow-iceberg-quality
+  namespace: spark-batch
+  labels:
+    app.kubernetes.io/name: airflow-iceberg-quality
+    app.kubernetes.io/part-of: spark-local
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  image: local/kafka-iceberg-stream:1.0.3
+  imagePullPolicy: IfNotPresent
+  mainApplicationFile: local:///opt/spark/app/query_iceberg.py
+  sparkVersion: "3.5.8"
+  timeToLiveSeconds: 3600
+  restartPolicy:
+    type: Never
+  sparkConf:
+    spark.sql.session.timeZone: UTC
+    spark.sql.extensions: org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+    spark.sql.catalog.local: org.apache.iceberg.spark.SparkCatalog
+    spark.sql.catalog.local.type: hadoop
+    spark.sql.catalog.local.warehouse: s3a://warehouse/iceberg
+    spark.eventLog.enabled: "true"
+    spark.eventLog.dir: s3a://spark-event-logs/airflow
+  hadoopConf:
+    fs.s3a.endpoint: http://seaweedfs-s3.data-platform.svc.cluster.local:8333
+    fs.s3a.path.style.access: "true"
+    fs.s3a.connection.ssl.enabled: "false"
+    fs.s3a.aws.credentials.provider: com.amazonaws.auth.EnvironmentVariableCredentialsProvider
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 1Gi
+  driver:
+    cores: 1
+    coreRequest: "100m"
+    coreLimit: "500m"
+    memory: "512m"
+    memoryOverhead: "128m"
+    serviceAccount: spark-batch-driver
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 185
+      runAsGroup: 185
+      fsGroup: 185
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    env:
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: object-storage-credentials
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: object-storage-credentials
+            key: AWS_SECRET_ACCESS_KEY
+      - name: EXPECTED_MINIMUM_COUNT
+        value: "1"
+      - name: TZ
+        value: UTC
+    volumeMounts:
+      - name: tmp
+        mountPath: /tmp
+  executor:
+    instances: 1
+    cores: 1
+    coreRequest: "100m"
+    coreLimit: "500m"
+    memory: "512m"
+    memoryOverhead: "128m"
+    serviceAccount: spark-batch-executor
+    deleteOnTermination: true
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 185
+      runAsGroup: 185
+      fsGroup: 185
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    env:
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: object-storage-credentials
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: object-storage-credentials
+            key: AWS_SECRET_ACCESS_KEY
+      - name: TZ
+        value: UTC
+    volumeMounts:
+      - name: tmp
+        mountPath: /tmp

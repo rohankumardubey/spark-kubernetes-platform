@@ -1,0 +1,13 @@
+---
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  apiServerAddress: "127.0.0.1"
+  apiServerPort: 0
+  disableDefaultCNI: false
+  kubeProxyMode: iptables
+nodes:
+  - role: control-plane
+    labels:
+      spark-local/role: control-plane
+

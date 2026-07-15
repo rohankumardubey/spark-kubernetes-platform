@@ -1,0 +1,63 @@
+# yamllint disable rule:line-length
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spark-local-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: spark-local
+data:
+  spark-local.json: |-
+    {
+      "annotations": {"list": []},
+      "editable": true,
+      "panels": [
+        {
+          "title": "Spark pods by phase",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "sum by (namespace, phase) (kube_pod_status_phase{namespace=~\"spark-.*\"})",
+              "legendFormat": "{{namespace}} {{phase}}"
+            }
+          ],
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0}
+        },
+        {
+          "title": "Container memory working set",
+          "type": "timeseries",
+          "targets": [
+            {
+              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"spark-batch|spark-streaming|spark-interactive\",container!=\"\"})",
+              "legendFormat": "{{namespace}}/{{pod}}"
+            }
+          ],
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0}
+        },
+        {
+          "title": "JVM heap used",
+          "type": "timeseries",
+          "targets": [
+            {"expr": "jvm_heap_used_bytes", "legendFormat": "{{pod}}"}
+          ],
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8}
+        },
+        {
+          "title": "Spark task failures",
+          "type": "timeseries",
+          "targets": [
+            {"expr": "increase(spark_driver_LiveListenerBus_numDroppedEvents_Count[5m])", "legendFormat": "{{pod}}"}
+          ],
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8}
+        }
+      ],
+      "schemaVersion": 41,
+      "tags": ["spark", "kind", "local"],
+      "templating": {"list": []},
+      "time": {"from": "now-1h", "to": "now"},
+      "title": "Spark Local Platform",
+      "uid": "spark-local-platform",
+      "version": 1
+    }

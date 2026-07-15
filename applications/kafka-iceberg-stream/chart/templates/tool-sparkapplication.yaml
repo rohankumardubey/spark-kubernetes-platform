@@ -1,0 +1,119 @@
+{{- if .Values.tool.enabled }}
+---
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: {{ .Values.tool.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.tool.name }}
+    app.kubernetes.io/part-of: spark-local
+    spark-local/tool: "true"
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+  imagePullPolicy: {{ .Values.image.pullPolicy }}
+  mainApplicationFile: {{ .Values.tool.mainApplicationFile }}
+  sparkVersion: {{ .Values.sparkVersion | quote }}
+  timeToLiveSeconds: 3600
+  restartPolicy:
+    type: Never
+  sparkConf:
+    {{- toYaml .Values.sparkConf | nindent 4 }}
+  hadoopConf:
+    {{- toYaml .Values.hadoopConf | nindent 4 }}
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 512Mi
+  driver:
+    cores: 1
+    coreRequest: "100m"
+    coreLimit: "500m"
+    memory: "512m"
+    memoryOverhead: "128m"
+    serviceAccount: {{ .Values.serviceAccount }}
+    labels:
+      app.kubernetes.io/component: driver
+      app.kubernetes.io/part-of: spark-local
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 185
+      runAsGroup: 185
+      fsGroup: 185
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    env:
+      - name: PYSPARK_PYTHON
+        value: /usr/bin/python3
+      - name: PYSPARK_DRIVER_PYTHON
+        value: /usr/bin/python3
+      - name: TZ
+        value: UTC
+      - name: ICEBERG_TABLE
+        value: {{ .Values.iceberg.table | quote }}
+      - name: EXPECTED_MINIMUM_COUNT
+        value: {{ .Values.tool.expectedMinimumCount | quote }}
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_SECRET_ACCESS_KEY
+    volumeMounts:
+      - name: tmp
+        mountPath: /tmp/app
+  executor:
+    instances: 1
+    cores: 1
+    coreRequest: "100m"
+    coreLimit: "500m"
+    memory: "512m"
+    memoryOverhead: "128m"
+    serviceAccount: {{ .Values.executorServiceAccount }}
+    deleteOnTermination: true
+    labels:
+      app.kubernetes.io/component: executor
+      app.kubernetes.io/part-of: spark-local
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 185
+      runAsGroup: 185
+      fsGroup: 185
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    env:
+      - name: PYSPARK_PYTHON
+        value: /usr/bin/python3
+      - name: TZ
+        value: UTC
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_SECRET_ACCESS_KEY
+    volumeMounts:
+      - name: tmp
+        mountPath: /tmp/app
+{{- end }}

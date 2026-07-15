@@ -1,0 +1,11 @@
+---
+scheduler:
+  enabled: true
+  name: volcano
+  queue: spark-standard
+  minimumResources:
+    cpu: "1"
+    memory: 1280Mi
+monitoring:
+  enabled: true
+

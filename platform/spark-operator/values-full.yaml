@@ -1,0 +1,10 @@
+---
+spark-operator:
+  controller:
+    batchScheduler:
+      enable: true
+      default: ""
+  prometheus:
+    podMonitor:
+      # Monitoring installs the cross-namespace PodMonitor after its CRDs exist.
+      create: false

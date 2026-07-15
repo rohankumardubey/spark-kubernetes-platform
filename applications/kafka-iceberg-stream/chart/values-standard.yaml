@@ -1,0 +1,11 @@
+---
+driver:
+  coreRequest: 250m
+  memory: 768m
+executor:
+  instances: 1
+  coreRequest: 250m
+  memory: 768m
+scheduler:
+  enabled: false
+

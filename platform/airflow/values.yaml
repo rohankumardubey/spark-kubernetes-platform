@@ -1,0 +1,140 @@
+---
+airflow:
+  airflowVersion: "3.2.2"
+  defaultAirflowRepository: local/spark-airflow
+  defaultAirflowTag: "3.2.2-r6"
+  images:
+    airflow:
+      repository: local/spark-airflow
+      tag: "3.2.2-r6"
+      pullPolicy: IfNotPresent
+  executor: LocalExecutor
+  enableServiceLinks: false
+  serviceAccount:
+    create: true
+    name: airflow
+  fernetKeySecretName: airflow-fernet-key
+  apiSecretKeySecretName: airflow-api-secret-key
+  jwtSecretName: airflow-jwt-secret
+  data:
+    metadataSecretName: airflow-metadata
+    resultBackendSecretName: airflow-metadata
+    brokerUrlSecretName: airflow-broker-url
+  createUserJob:
+    enabled: true
+    useHelmHooks: true
+    command:
+      - bash
+      - -c
+    args:
+      - |-
+        airflow users create \
+          --role Admin \
+          --username "${AIRFLOW_UI_USERNAME}" \
+          --email admin@localhost \
+          --firstname Local \
+          --lastname Admin \
+          --password "${AIRFLOW_UI_PASSWORD}" || \
+        airflow users reset-password \
+          --username "${AIRFLOW_UI_USERNAME}" \
+          --password "${AIRFLOW_UI_PASSWORD}"
+    env:
+      - name: AIRFLOW_UI_USERNAME
+        valueFrom:
+          secretKeyRef:
+            name: airflow-ui-admin
+            key: username
+      - name: AIRFLOW_UI_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: airflow-ui-admin
+            key: password
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  migrateDatabaseJob:
+    # Keep the migration as a managed Job. With --atomic, a post-install hook
+    # would wait on application pods whose init containers wait on migration.
+    useHelmHooks: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+  ingress:
+    enabled: false
+    apiServer:
+      enabled: false
+  apiServer:
+    service:
+      type: ClusterIP
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+  scheduler:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+  dagProcessor:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 768Mi
+  triggerer:
+    enabled: false
+  statsd:
+    enabled: false
+  redis:
+    enabled: false
+  workers:
+    replicas: 0
+  postgresql:
+    enabled: true
+    auth:
+      existingSecret: airflow-postgresql
+      secretKeys:
+        adminPasswordKey: postgres-password
+        userPasswordKey: password
+        replicationPasswordKey: replication-password
+    primary:
+      persistence:
+        enabled: false
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+        limits:
+          cpu: 500m
+          memory: 768Mi
+  dags:
+    persistence:
+      enabled: false
+    gitSync:
+      enabled: false
+  config:
+    core:
+      load_examples: "False"
+      dags_are_paused_at_creation: "False"
+    kubernetes:
+      in_cluster: "True"
+    logging:
+      colored_console_log: "False"

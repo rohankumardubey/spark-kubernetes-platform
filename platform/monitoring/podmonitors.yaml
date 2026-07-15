@@ -1,0 +1,43 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: spark-runtime
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: spark-local
+spec:
+  namespaceSelector:
+    matchNames:
+      - spark-batch
+      - spark-streaming
+      - spark-interactive
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: spark-local
+  podMetricsEndpoints:
+    - port: jmx-exporter
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: spark-operator
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: spark-local
+spec:
+  namespaceSelector:
+    matchNames:
+      - spark-operator
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: spark-operator
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+

@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: spark-connect-local
+description: Internal-only Spark Connect server managed by Spark Operator
+type: application
+version: 1.0.0
+appVersion: "3.5.8"

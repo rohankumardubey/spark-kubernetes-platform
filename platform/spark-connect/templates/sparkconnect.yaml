@@ -1,0 +1,110 @@
+{{- if .Values.enabled }}
+---
+apiVersion: sparkoperator.k8s.io/v1alpha1
+kind: SparkConnect
+metadata:
+  name: spark-connect
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: spark-connect
+    app.kubernetes.io/part-of: spark-local
+spec:
+  sparkVersion: "3.5.8"
+  image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+  sparkConf:
+    {{- toYaml .Values.sparkConf | nindent 4 }}
+  server:
+    cores: {{ .Values.server.cores }}
+    memory: {{ .Values.server.memory }}
+    service:
+      metadata:
+        name: spark-connect
+        namespace: {{ .Values.namespace }}
+        labels:
+          app.kubernetes.io/name: spark-connect
+      spec:
+        type: ClusterIP
+        ports:
+          - name: grpc
+            port: 15002
+            protocol: TCP
+            targetPort: 15002
+    template:
+      metadata:
+        labels:
+          app.kubernetes.io/name: spark-connect
+      spec:
+        serviceAccountName: {{ .Values.serviceAccount }}
+        automountServiceAccountToken: true
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 185
+          runAsGroup: 185
+          fsGroup: 185
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: spark-kubernetes-driver
+            image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+            imagePullPolicy: {{ .Values.image.pullPolicy }}
+            env:
+              - name: AWS_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: object-storage-credentials
+                    key: AWS_ACCESS_KEY_ID
+              - name: AWS_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: object-storage-credentials
+                    key: AWS_SECRET_ACCESS_KEY
+            resources:
+              {{- toYaml .Values.server.resources | nindent 14 }}
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: false
+  executor:
+    instances: {{ .Values.executor.instances }}
+    cores: {{ .Values.executor.cores }}
+    memory: {{ .Values.executor.memory }}
+    template:
+      metadata:
+        labels:
+          app.kubernetes.io/name: spark-connect-executor
+      spec:
+        serviceAccountName: {{ .Values.executorServiceAccount }}
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 185
+          runAsGroup: 185
+          fsGroup: 185
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: spark-kubernetes-executor
+            image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+            imagePullPolicy: {{ .Values.image.pullPolicy }}
+            env:
+              - name: AWS_ACCESS_KEY_ID
+                valueFrom:
+                  secretKeyRef:
+                    name: object-storage-credentials
+                    key: AWS_ACCESS_KEY_ID
+              - name: AWS_SECRET_ACCESS_KEY
+                valueFrom:
+                  secretKeyRef:
+                    name: object-storage-credentials
+                    key: AWS_SECRET_ACCESS_KEY
+            resources:
+              {{- toYaml .Values.executor.resources | nindent 14 }}
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+              readOnlyRootFilesystem: false
+{{- end }}

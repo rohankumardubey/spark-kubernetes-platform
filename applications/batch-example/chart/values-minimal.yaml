@@ -1,0 +1,9 @@
+---
+driver:
+  coreRequest: 100m
+  memory: 512m
+executor:
+  instances: 1
+  coreRequest: 100m
+  memory: 512m
+

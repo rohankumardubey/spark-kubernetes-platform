@@ -1,0 +1,20 @@
+title = "spark-kubernetes-local gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known non-secret deterministic Kafka KRaft cluster identifier"
+regexTarget = "match"
+regexes = [
+  '''MkU3OEVBNTcwNTJENDM2Qk'''
+]
+paths = [
+  '''(^|/)\.cache/''',
+  '''(^|/)\.local/''',
+  '''(^|/)\.tools/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)charts/''',
+  '''\.env\.example$''',
+  '''tests/fixtures/'''
+]

@@ -1,0 +1,11 @@
+---
+vulnerabilities:
+  - id: CVE-2024-47561
+    purls:
+      - pkg:maven/org.apache.avro/avro@1.7.7
+    expired_at: 2026-10-31
+    statement: >-
+      Avro 1.7.7 metadata is shaded inside Hadoop client runtime 3.3.4. This
+      JSON-only learning platform does not parse user-controlled Avro schemas.
+      Replace through the coordinated Spark/Hadoop upgrade, not by mutating the
+      shaded runtime JAR independently.

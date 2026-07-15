@@ -1,0 +1,33 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: spark-streaming-budget
+  namespace: spark-streaming
+spec:
+  hard:
+    requests.cpu: "3"
+    requests.memory: 5Gi
+    limits.cpu: "6"
+    limits.memory: 8Gi
+    pods: "16"
+    services: "8"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: spark-streaming-defaults
+  namespace: spark-streaming
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "1"
+        memory: 1500Mi
+      defaultRequest:
+        cpu: 100m
+        memory: 256Mi
+      min:
+        cpu: 10m
+        memory: 64Mi
+

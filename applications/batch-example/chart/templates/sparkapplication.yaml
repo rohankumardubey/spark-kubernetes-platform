@@ -1,0 +1,140 @@
+---
+apiVersion: sparkoperator.k8s.io/v1beta2
+kind: SparkApplication
+metadata:
+  name: {{ .Values.nameOverride }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.nameOverride }}
+    app.kubernetes.io/part-of: spark-local
+    app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+spec:
+  type: Python
+  pythonVersion: "3"
+  mode: cluster
+  image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+  imagePullPolicy: {{ .Values.image.pullPolicy }}
+  mainApplicationFile: {{ .Values.mainApplicationFile }}
+  sparkVersion: {{ .Values.sparkVersion | quote }}
+  timeToLiveSeconds: 3600
+  restartPolicy:
+    type: {{ .Values.restartPolicy.type }}
+  {{- if .Values.scheduler.enabled }}
+  batchScheduler: {{ .Values.scheduler.name }}
+  batchSchedulerOptions:
+    queue: {{ .Values.scheduler.queue }}
+    resources:
+      cpu: {{ .Values.scheduler.minimumResources.cpu | quote }}
+      memory: {{ .Values.scheduler.minimumResources.memory | quote }}
+  {{- end }}
+  sparkConf:
+    {{- toYaml .Values.sparkConf | nindent 4 }}
+  {{- with .Values.hadoopConf }}
+  hadoopConf:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- if .Values.monitoring.enabled }}
+  monitoring:
+    exposeDriverMetrics: true
+    exposeExecutorMetrics: true
+    prometheus:
+      jmxExporterJar: /opt/spark/jars/jmx_prometheus_javaagent-1.6.0.jar
+      configFile: /opt/spark/monitoring/prometheus.yaml
+      port: 8090
+  {{- end }}
+  volumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 512Mi
+  driver:
+    cores: {{ .Values.driver.cores }}
+    coreRequest: {{ .Values.driver.coreRequest | quote }}
+    coreLimit: {{ .Values.driver.coreLimit | quote }}
+    memory: {{ .Values.driver.memory | quote }}
+    memoryOverhead: {{ .Values.driver.memoryOverhead | quote }}
+    serviceAccount: {{ .Values.serviceAccount }}
+    labels:
+      app.kubernetes.io/component: driver
+      app.kubernetes.io/part-of: spark-local
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 185
+      runAsGroup: 185
+      fsGroup: 185
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      readOnlyRootFilesystem: false
+    env:
+      - name: PYSPARK_PYTHON
+        value: /usr/bin/python3
+      - name: PYSPARK_DRIVER_PYTHON
+        value: /usr/bin/python3
+      - name: TZ
+        value: UTC
+      - name: BATCH_OUTPUT_PATH
+        value: /tmp/spark-output/batch-example
+      {{- if .Values.objectStorage.enabled }}
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_SECRET_ACCESS_KEY
+      {{- end }}
+    volumeMounts:
+      - name: tmp
+        mountPath: /tmp/spark-output
+  executor:
+    instances: {{ .Values.executor.instances }}
+    cores: {{ .Values.executor.cores }}
+    coreRequest: {{ .Values.executor.coreRequest | quote }}
+    coreLimit: {{ .Values.executor.coreLimit | quote }}
+    memory: {{ .Values.executor.memory | quote }}
+    memoryOverhead: {{ .Values.executor.memoryOverhead | quote }}
+    serviceAccount: {{ .Values.executorServiceAccount }}
+    deleteOnTermination: true
+    labels:
+      app.kubernetes.io/component: executor
+      app.kubernetes.io/part-of: spark-local
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 185
+      runAsGroup: 185
+      fsGroup: 185
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      readOnlyRootFilesystem: false
+    env:
+      - name: PYSPARK_PYTHON
+        value: /usr/bin/python3
+      - name: TZ
+        value: UTC
+      {{- if .Values.objectStorage.enabled }}
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: {{ .Values.objectStorage.secretName }}
+            key: AWS_SECRET_ACCESS_KEY
+      {{- end }}
+    volumeMounts:
+      - name: tmp
+        mountPath: /tmp/spark-output

@@ -1,0 +1,82 @@
+---
+nameOverride: kafka-iceberg-stream
+namespace: spark-streaming
+stream:
+  enabled: true
+tool:
+  enabled: false
+  name: iceberg-query
+  mainApplicationFile: local:///opt/spark/app/query_iceberg.py
+  expectedLogMarker: ICEBERG_QUERY_COUNT=
+  expectedMinimumCount: "1"
+image:
+  repository: local/kafka-iceberg-stream
+  tag: "1.0.3"
+  pullPolicy: IfNotPresent
+serviceAccount: spark-streaming-driver
+executorServiceAccount: spark-streaming-executor
+sparkVersion: "3.5.8"
+mainApplicationFile: local:///opt/spark/app/main.py
+restartPolicy:
+  type: Always
+driver:
+  cores: 1
+  coreRequest: 250m
+  coreLimit: "1"
+  memory: 768m
+  memoryOverhead: 256m
+executor:
+  instances: 1
+  cores: 1
+  coreRequest: 250m
+  coreLimit: "1"
+  memory: 768m
+  memoryOverhead: 256m
+kafka:
+  bootstrapServers: kafka.data-platform.svc.cluster.local:9092
+  topic: customer-events
+  startingOffsets: earliest
+iceberg:
+  warehouse: s3a://warehouse/iceberg
+  table: local.customer.customer_events
+objectStorage:
+  endpoint: http://seaweedfs-s3.data-platform.svc.cluster.local:8333
+  secretName: object-storage-credentials
+  deadLetterPath: s3a://dead-letter/customer-events
+streaming:
+  checkpointPath: s3a://spark-checkpoints/customer-events/main
+  triggerInterval: 10 seconds
+  maxOffsetsPerTrigger: "1000"
+  watermarkDelay: 2 hours
+  maxEventDelaySeconds: "7200"
+logging:
+  level: WARN
+monitoring:
+  enabled: true
+scheduler:
+  enabled: false
+  name: volcano
+  queue: spark-critical
+  minimumResources:
+    cpu: "2"
+    memory: 2560Mi
+sparkConf:
+  spark.kubernetes.container.image.pullPolicy: IfNotPresent
+  spark.local.dir: /tmp/spark
+  spark.sql.session.timeZone: UTC
+  spark.sql.extensions: org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+  spark.sql.catalog.local: org.apache.iceberg.spark.SparkCatalog
+  spark.sql.catalog.local.type: hadoop
+  spark.sql.catalog.local.warehouse: s3a://warehouse/iceberg
+  spark.sql.streaming.metricsEnabled: "true"
+  spark.eventLog.enabled: "true"
+  spark.eventLog.dir: s3a://spark-event-logs/streaming
+  spark.history.fs.logDirectory: s3a://spark-event-logs
+  spark.kubernetes.executor.deleteOnTermination: "true"
+hadoopConf:
+  fs.s3a.endpoint: http://seaweedfs-s3.data-platform.svc.cluster.local:8333
+  fs.s3a.path.style.access: "true"
+  fs.s3a.connection.ssl.enabled: "false"
+  fs.s3a.aws.credentials.provider: com.amazonaws.auth.EnvironmentVariableCredentialsProvider
+  fs.s3a.connection.maximum: "20"
+  fs.s3a.fast.upload: "true"

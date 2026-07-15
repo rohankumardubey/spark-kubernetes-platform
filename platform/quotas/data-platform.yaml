@@ -1,0 +1,35 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: data-platform-budget
+  namespace: data-platform
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.cpu: "4"
+    limits.memory: 6Gi
+    persistentvolumeclaims: "4"
+    requests.storage: 10Gi
+    pods: "12"
+    services: "8"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: data-platform-defaults
+  namespace: data-platform
+spec:
+  limits:
+    - type: Container
+      default:
+        cpu: "1"
+        memory: 1Gi
+      defaultRequest:
+        cpu: 50m
+        memory: 128Mi
+      min:
+        cpu: 10m
+        memory: 32Mi
+

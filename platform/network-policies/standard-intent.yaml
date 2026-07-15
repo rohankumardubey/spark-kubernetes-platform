@@ -1,0 +1,32 @@
+---
+# Not applied by default: kindnet does not enforce NetworkPolicy. This file is
+# an enforceable intent template for clusters using a policy-capable CNI.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: streaming-egress-intent
+  namespace: spark-streaming
+spec:
+  podSelector: {}
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: data-platform
+      ports:
+        - protocol: TCP
+          port: 9092
+        - protocol: TCP
+          port: 8333
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+

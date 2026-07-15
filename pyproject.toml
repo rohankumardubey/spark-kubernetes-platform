@@ -1,0 +1,46 @@
+[project]
+name = "spark-kubernetes-local"
+version = "1.0.0"
+description = "Production-inspired Spark-on-Kubernetes learning platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "boto3==1.39.4",
+  "confluent-kafka==2.11.0",
+  "pyyaml==6.0.2",
+]
+
+[dependency-groups]
+dev = [
+  "jsonschema==4.25.0",
+  "mypy==1.17.0",
+  "pytest==8.4.1",
+  "ruff==0.12.4",
+  "types-pyyaml==6.0.12.20250516",
+  "yamllint==1.37.1",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+pythonpath = ["."]
+testpaths = ["applications", "tests"]
+markers = [
+  "integration: requires the dedicated kind-spark-local cluster",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [".cache", ".local", ".tools", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+exclude = "(^|/)(.cache|.local|.tools|.venv)/"
+
+[[tool.mypy.overrides]]
+module = ["pyspark", "pyspark.*", "confluent_kafka", "boto3", "botocore", "botocore.*", "jsonschema", "jsonschema.*"]
+ignore_missing_imports = true

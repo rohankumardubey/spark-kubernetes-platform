@@ -1,0 +1,42 @@
+---
+enabled: true
+namespace: spark-interactive
+image:
+  repository: local/spark-platform
+  tag: 3.5.8-py3.10-r3
+  pullPolicy: IfNotPresent
+serviceAccount: spark-interactive-driver
+executorServiceAccount: spark-interactive-executor
+server:
+  cores: 1
+  memory: 768m
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 1536Mi
+executor:
+  instances: 1
+  cores: 1
+  memory: 512m
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: "1"
+      memory: 1280Mi
+sparkConf:
+  spark.sql.extensions: org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+  spark.sql.catalog.local: org.apache.iceberg.spark.SparkCatalog
+  spark.sql.catalog.local.type: hadoop
+  spark.sql.catalog.local.warehouse: s3a://warehouse/iceberg
+  spark.hadoop.fs.s3a.endpoint: http://seaweedfs-s3.data-platform.svc.cluster.local:8333
+  spark.hadoop.fs.s3a.path.style.access: "true"
+  spark.hadoop.fs.s3a.connection.ssl.enabled: "false"
+  spark.hadoop.fs.s3a.aws.credentials.provider: com.amazonaws.auth.EnvironmentVariableCredentialsProvider
+  spark.kubernetes.authenticate.driver.serviceAccountName: spark-interactive-driver
+  spark.ui.enabled: "true"
+  spark.sql.session.timeZone: UTC

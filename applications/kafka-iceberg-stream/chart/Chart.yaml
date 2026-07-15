@@ -1,0 +1,7 @@
+---
+apiVersion: v2
+name: kafka-iceberg-stream
+description: Kafka to Iceberg PySpark Structured Streaming SparkApplication
+type: application
+version: 1.0.3
+appVersion: "1.0.3"

@@ -1,0 +1,16 @@
+---
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+rules:
+  - pattern: "org.apache.spark<type=(.+), name=(.+)><>Value"
+    name: spark_$1_$2
+    type: GAUGE
+  - pattern: "java.lang<type=GarbageCollector, name=(.+)><>CollectionCount"
+    name: jvm_gc_collection_count
+    labels:
+      collector: "$1"
+    type: COUNTER
+  - pattern: "java.lang<type=Memory><HeapMemoryUsage>used"
+    name: jvm_heap_used_bytes
+    type: GAUGE
+

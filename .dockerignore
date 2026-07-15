@@ -1,0 +1,10 @@
+.cache
+.git
+.github
+.local
+.tools
+.venv
+charts
+diagnostics-*.tar.gz
+docs
+tests

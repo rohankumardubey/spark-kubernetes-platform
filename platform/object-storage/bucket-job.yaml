@@ -1,0 +1,80 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: object-storage-bootstrap
+  namespace: data-platform
+  labels:
+    app.kubernetes.io/name: object-storage-bootstrap
+    app.kubernetes.io/part-of: spark-local
+spec:
+  backoffLimit: 8
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: object-storage-bootstrap
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: aws-cli
+          image: amazon/aws-cli:2.34.4
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              for bucket in warehouse spark-checkpoints spark-event-logs dead-letter test-output; do
+                aws --endpoint-url http://seaweedfs-s3.data-platform.svc.cluster.local:8333 \
+                  s3api head-bucket --bucket "${bucket}" >/dev/null 2>&1 || \
+                aws --endpoint-url http://seaweedfs-s3.data-platform.svc.cluster.local:8333 \
+                  s3api create-bucket --bucket "${bucket}" >/dev/null
+              done
+              for prefix in airflow batch streaming; do
+                aws --endpoint-url http://seaweedfs-s3.data-platform.svc.cluster.local:8333 \
+                  s3api put-object --bucket spark-event-logs --key "${prefix}/" >/dev/null
+              done
+              aws --endpoint-url http://seaweedfs-s3.data-platform.svc.cluster.local:8333 s3api list-buckets \
+                --query 'sort_by(Buckets,&Name)[].Name' --output text
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: object-storage-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: object-storage-credentials
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: HOME
+              value: /tmp
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

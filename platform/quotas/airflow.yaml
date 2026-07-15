@@ -1,0 +1,30 @@
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: airflow-budget
+  namespace: airflow
+spec:
+  hard:
+    requests.cpu: "3"
+    requests.memory: 5Gi
+    limits.cpu: "6"
+    limits.memory: 8Gi
+    pods: "30"
+    services: "20"
+    persistentvolumeclaims: "4"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: airflow-defaults
+  namespace: airflow
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 25m
+        memory: 32Mi
+      default:
+        cpu: 250m
+        memory: 256Mi

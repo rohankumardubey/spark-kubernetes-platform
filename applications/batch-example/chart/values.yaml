@@ -1,0 +1,44 @@
+---
+nameOverride: spark-batch-example
+namespace: spark-batch
+image:
+  repository: local/spark-batch-example
+  tag: "1.0.2"
+  pullPolicy: IfNotPresent
+serviceAccount: spark-batch-driver
+executorServiceAccount: spark-batch-executor
+sparkVersion: "3.5.8"
+mainApplicationFile: local:///opt/spark/app/main.py
+restartPolicy:
+  type: Never
+driver:
+  cores: 1
+  coreRequest: 100m
+  coreLimit: 500m
+  memory: 512m
+  memoryOverhead: 128m
+executor:
+  instances: 1
+  cores: 1
+  coreRequest: 100m
+  coreLimit: 500m
+  memory: 512m
+  memoryOverhead: 128m
+monitoring:
+  enabled: false
+objectStorage:
+  enabled: false
+  secretName: object-storage-credentials
+sparkConf:
+  spark.kubernetes.container.image.pullPolicy: IfNotPresent
+  spark.local.dir: /tmp/spark
+  spark.sql.session.timeZone: UTC
+  spark.ui.enabled: "false"
+hadoopConf: {}
+scheduler:
+  enabled: false
+  name: volcano
+  queue: spark-standard
+  minimumResources:
+    cpu: "1"
+    memory: 1280Mi

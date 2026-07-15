@@ -1,0 +1,16 @@
+---
+driver:
+  coreRequest: 500m
+  memory: 1024m
+executor:
+  instances: 2
+  coreRequest: 500m
+  memory: 1024m
+scheduler:
+  enabled: true
+  name: volcano
+  queue: spark-critical
+  minimumResources:
+    cpu: "2"
+    memory: 2560Mi
+

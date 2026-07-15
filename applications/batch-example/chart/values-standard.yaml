@@ -1,0 +1,13 @@
+---
+objectStorage:
+  enabled: true
+sparkConf:
+  spark.eventLog.enabled: "true"
+  spark.eventLog.dir: s3a://spark-event-logs/batch
+  spark.history.fs.logDirectory: s3a://spark-event-logs
+hadoopConf:
+  fs.s3a.endpoint: http://seaweedfs-s3.data-platform.svc.cluster.local:8333
+  fs.s3a.path.style.access: "true"
+  fs.s3a.connection.ssl.enabled: "false"
+  fs.s3a.aws.credentials.provider: com.amazonaws.auth.EnvironmentVariableCredentialsProvider
+

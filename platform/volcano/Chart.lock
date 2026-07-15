@@ -1,0 +1,6 @@
+dependencies:
+- name: volcano
+  repository: https://volcano-sh.github.io/helm-charts
+  version: 1.15.0
+digest: sha256:e7cae606fac74359e597e4d28818ba662769a000145ef743541575acb9ad9ece
+generated: "2026-07-15T19:42:07.076533+05:30"

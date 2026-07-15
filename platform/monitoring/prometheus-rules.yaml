@@ -1,0 +1,29 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: spark-local
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: spark-local
+spec:
+  groups:
+    - name: spark-local.rules
+      rules:
+        - alert: SparkDriverContainerRestarting
+          expr: >-
+            increase(kube_pod_container_status_restarts_total{
+            namespace=~"spark-batch|spark-streaming|spark-interactive",
+            container="spark-kubernetes-driver"}[10m]) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: Spark driver restarted in the local platform
+        - alert: SparkStreamingNoInput
+          expr: max_over_time(spark_streaming_DStream_StreamingMetrics_streaming_lastCompletedBatch_totalDelay[10m]) <= 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: No completed Spark streaming batch metric observed

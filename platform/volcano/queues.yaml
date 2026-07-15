@@ -1,0 +1,40 @@
+---
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata:
+  name: spark-critical
+  labels:
+    app.kubernetes.io/part-of: spark-local
+spec:
+  weight: 3
+  reclaimable: true
+  capability:
+    cpu: "6"
+    memory: 10Gi
+---
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata:
+  name: spark-standard
+  labels:
+    app.kubernetes.io/part-of: spark-local
+spec:
+  weight: 2
+  reclaimable: true
+  capability:
+    cpu: "4"
+    memory: 8Gi
+---
+apiVersion: scheduling.volcano.sh/v1beta1
+kind: Queue
+metadata:
+  name: spark-interactive
+  labels:
+    app.kubernetes.io/part-of: spark-local
+spec:
+  weight: 1
+  reclaimable: true
+  capability:
+    cpu: "2"
+    memory: 4Gi
+
